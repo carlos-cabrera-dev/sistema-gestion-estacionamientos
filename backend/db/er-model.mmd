@@ -1,0 +1,14 @@
+erDiagram
+    ESTACIONAMIENTO ||--|{ ESPACIO : tiene
+    ESPACIO ||--o{ ESTADIA : asignado_a
+    VEHICULO ||--o{ ESTADIA : registra
+    TARIFA ||--o{ ESTADIA : aplicada_en
+    ESTADIA ||--|| COBRO : genera
+    USUARIO ||--o{ COBRO : registrado_por
+    ESTACIONAMIENTO { BIGINT id_estacionamiento PK; VARCHAR nombre; VARCHAR ubicacion; VARCHAR estado }
+    ESPACIO { BIGINT id_espacio PK; BIGINT id_estacionamiento FK; VARCHAR codigo; VARCHAR tamano; BOOLEAN habilitado }
+    VEHICULO { BIGINT id_vehiculo PK; VARCHAR placa; VARCHAR tipo_vehiculo; VARCHAR tamano }
+    ESTADIA { BIGINT id_estadia PK; VARCHAR codigo_ticket; TIMESTAMPTZ fecha_hora_ingreso; TIMESTAMPTZ fecha_hora_salida; VARCHAR estado; BIGINT id_vehiculo FK; BIGINT id_espacio FK; BIGINT id_tarifa FK }
+    TARIFA { BIGINT id_tarifa PK; VARCHAR nombre; NUMERIC valor_base; INTEGER fraccion_minutos; INTEGER tolerancia_minutos; DATE vigencia_desde; DATE vigencia_hasta }
+    COBRO { BIGINT id_cobro PK; BIGINT id_estadia FK; BIGINT id_usuario FK; NUMERIC monto_pagado; TIMESTAMPTZ fecha_hora_pago; VARCHAR medio_pago }
+    USUARIO { BIGINT id_usuario PK; VARCHAR nombres; VARCHAR correo; VARCHAR rol; VARCHAR estado }
