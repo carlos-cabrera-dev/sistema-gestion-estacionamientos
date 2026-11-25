@@ -1,17 +1,17 @@
-"""Punto de entrada de la API; no implementa aún los módulos del negocio."""
-import os
-from pathlib import Path
-
-from dotenv import load_dotenv
-from fastapi import FastAPI
+"""Punto de entrada de la API de gestión de estacionamientos."""
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from .config import CORS_ORIGINS
+from .database import check_database_connection
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
-origins = [value.strip() for value in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if value.strip()]
-app = FastAPI(title="API de gestión de estacionamientos", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["*"])
+app = FastAPI(title="API de gestión de estacionamientos", version="0.2.0")
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], allow_headers=["*"])
 
 @app.get("/health", tags=["sistema"])
 def health() -> dict[str, str]:
-    """Comprueba que la aplicación responde, no la conexión de base de datos."""
-    return {"status": "ok"}
+    """Verifica que la API responde y que PostgreSQL está disponible."""
+    try:
+        check_database_connection()
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="Base de datos no disponible") from error
+    return {"status": "ok", "database": "ok"}
