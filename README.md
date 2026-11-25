@@ -1,7 +1,5 @@
 # Sistema de gestión de estacionamientos
 
-Base inicial del Grupo 7 para la tarea SCRUM-32. Incluye React + TypeScript + Vite, un servicio FastAPI y configuración opcional de PostgreSQL con Docker. La pantalla solo comprueba la disponibilidad de la API; los módulos de negocio, autenticación, tablas y migraciones se desarrollarán en sus respectivas tareas.
-
 ## Requisitos
 
 - Git, Python 3.12, Node.js 20.19+ o 22.12+ y npm.
