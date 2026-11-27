@@ -17,7 +17,7 @@ class SpaceUpdate(BaseModel):
     codigo: str | None = Field(default=None, min_length=1, max_length=30); tamano: str | None = None; habilitado: bool | None = None
 class SpaceResponse(SpaceCreate):
     model_config = ConfigDict(from_attributes=True)
-    id_espacio: int
+    id_espacio: int; disponible: bool = True
 class EntryRequest(BaseModel):
     placa: str = Field(min_length=1, max_length=10); tipo_vehiculo: str; tamano: str; id_espacio: int; id_tarifa: int
 class EntryResponse(BaseModel):
