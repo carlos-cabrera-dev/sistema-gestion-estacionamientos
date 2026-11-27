@@ -1,0 +1,24 @@
+from datetime import date, datetime
+from decimal import Decimal
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+class RegisterRequest(BaseModel):
+    nombres: str = Field(min_length=2, max_length=120); correo: EmailStr; username: str = Field(min_length=3, max_length=50); password: str = Field(min_length=8, max_length=128); rol: str = "OPERADOR"
+class LoginRequest(BaseModel):
+    username: str; password: str
+class TokenResponse(BaseModel):
+    access_token: str; token_type: str = "bearer"
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id_usuario: int; nombres: str; correo: str; username: str | None; rol: str; estado: str
+class SpaceCreate(BaseModel):
+    id_estacionamiento: int; codigo: str = Field(min_length=1, max_length=30); tamano: str; habilitado: bool = True
+class SpaceUpdate(BaseModel):
+    codigo: str | None = Field(default=None, min_length=1, max_length=30); tamano: str | None = None; habilitado: bool | None = None
+class SpaceResponse(SpaceCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id_espacio: int
+class EntryRequest(BaseModel):
+    placa: str = Field(min_length=1, max_length=10); tipo_vehiculo: str; tamano: str; id_espacio: int; id_tarifa: int
+class EntryResponse(BaseModel):
+    id_estadia: int; codigo_ticket: str; id_vehiculo: int; id_espacio: int; id_tarifa: int; fecha_hora_ingreso: datetime; estado: str

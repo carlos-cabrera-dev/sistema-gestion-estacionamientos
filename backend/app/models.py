@@ -37,6 +37,7 @@ class Usuario(Base):
     __tablename__ = "usuario"
     id_usuario: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     nombres: Mapped[str] = mapped_column(String(120)); correo: Mapped[str] = mapped_column(String(254)); rol: Mapped[str] = mapped_column(String(30)); estado: Mapped[str] = mapped_column(String(20))
+    username: Mapped[str | None] = mapped_column(String(50)); password_hash: Mapped[str | None] = mapped_column(String(255))
 
 class Cobro(Base):
     __tablename__ = "cobro"
