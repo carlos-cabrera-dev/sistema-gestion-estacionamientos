@@ -1,4 +1,51 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root{font-family:system-ui,sans-serif;color:#18283c;background:#f4f6fa}body{margin:0}main{max-width:640px;margin:12vh auto;padding:2rem;background:white;border-radius:12px;box-shadow:0 8px 32px #16335319}button{border:0;border-radius:6px;background:#1f4f7a;color:white;padding:.75rem 1rem;cursor:pointer}button:focus-visible{outline:3px solid #69a8df;outline-offset:3px}
+
+@layer base {
+  body { @apply bg-slate-50 font-sans text-slate-900; }
+  h1 { @apply text-3xl font-bold tracking-tight sm:text-4xl; }
+  h2 { @apply text-xl font-semibold; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, main:focus-visible {
+    @apply outline outline-2 outline-offset-4 outline-teal-600;
+  }
+}
+
+@layer components {
+  .shell { @apply mx-auto w-full max-w-6xl px-4 sm:px-8; }
+  .site-header { @apply border-b border-slate-200 bg-white; }
+  .header-inner { @apply flex flex-wrap items-center gap-x-8 gap-y-3 py-4; }
+  .brand { @apply text-xl font-extrabold tracking-tight text-teal-900; }
+  nav { @apply flex flex-wrap items-center gap-1 text-sm font-medium; }
+  nav a { @apply rounded-md px-3 py-2 text-slate-700 hover:bg-slate-100; }
+  nav a[aria-current='page'] { @apply bg-teal-50 text-teal-900; }
+  .main-content { @apply grid gap-6 py-8 sm:py-12; }
+  .view-heading { @apply flex flex-wrap items-center justify-between gap-4; }
+  .card, .stats > div { @apply min-w-0 rounded-xl border border-slate-200 bg-white p-5 sm:p-6; }
+  .stats { @apply grid grid-cols-2 gap-3 md:grid-cols-4; }
+  .stats dt, .stay-details dt { @apply text-sm font-medium text-slate-600; }
+  .stats dd { @apply mt-2 text-3xl font-bold tabular-nums; }
+  .spaces { @apply mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3; }
+  .spaces li { @apply flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3; }
+  .pill { @apply inline-block rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-800; }
+  .pill.available { @apply bg-emerald-100 text-emerald-900; }
+  .pill.occupied { @apply bg-sky-100 text-sky-900; }
+  .button { @apply inline-flex w-fit items-center rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-700; }
+  .button.secondary { @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-100; }
+  .notice { @apply rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800; }
+  .notice.demo { @apply border-amber-200 bg-amber-50 text-amber-950; }
+  .notice.error { @apply border-red-200 bg-red-50 text-red-900; }
+  .form-card { @apply grid w-full max-w-xl gap-5; }
+  .field { @apply grid min-w-0 gap-1.5 text-sm; }
+  .field label { @apply font-semibold text-slate-800; }
+  .field input, .field select { @apply w-full rounded-lg border border-slate-400 bg-white px-3 py-2.5 disabled:bg-slate-100; }
+  .field [aria-invalid='true'] { @apply border-red-700; }
+  .field-error { @apply text-sm text-red-800; }
+  .lookup-form { @apply grid items-start gap-4 md:grid-cols-[1fr_2fr_auto]; }
+  .lookup-form .button { @apply md:mt-6; }
+  .results { @apply grid gap-3; }
+  .stay-details { @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-3; }
+  .stay-details dd { @apply mt-1 break-words font-semibold; }
+  .ticket-action { @apply mt-6; }
+  .health { @apply flex flex-wrap items-center gap-3 py-6 text-sm text-slate-600; }
+}
