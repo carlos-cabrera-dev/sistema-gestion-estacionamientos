@@ -4,21 +4,28 @@ import { parkingService } from './service'
 import { useRequest } from './useRequest'
 import { isCompleteStay, isValidPlate, isVehicleCategory, normalizePlate } from './validation'
 
+type FieldErrors = { plate?: string; category?: string; space?: string }
+
 export function EntryForm() {
   const [revision, setRevision] = useState(0)
   const spaces = useRequest(parkingService.listSpaces, revision)
   const [plate, setPlate] = useState('')
   const [category, setCategory] = useState('')
   const [spaceId, setSpaceId] = useState('')
-  const [errors, setErrors] = useState<{ plate?: string; category?: string; space?: string }>({})
+  const [errors, setErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const pending = useRef(false)
   const available = spaces.status === 'ready' ? spaces.data.filter((space) => space.status === 'available') : []
 
+  function clearFieldError(field: keyof FieldErrors) {
+    setErrors((previous) => previous[field] ? { ...previous, [field]: undefined } : previous)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending.current) return
+    const form = event.currentTarget
     setFailure('')
     const normalizedPlate = normalizePlate(plate)
     const nextErrors = {
@@ -29,7 +36,7 @@ export function EntryForm() {
     setErrors(nextErrors)
     if (nextErrors.plate || nextErrors.category || nextErrors.space || !isVehicleCategory(category)) {
       const firstInvalid = nextErrors.plate ? 'plate' : nextErrors.category ? 'category' : 'space'
-      event.currentTarget.querySelector<HTMLElement>(`#entry-${firstInvalid}`)?.focus()
+      form.querySelector<HTMLElement>(`#entry-${firstInvalid}`)?.focus()
       return
     }
 
@@ -43,10 +50,15 @@ export function EntryForm() {
       }
       if (window.location.hash === startingRoute) window.location.hash = `/ticket?id=${encodeURIComponent(stay.id)}`
     } catch (error) {
-      setFailure(errorMessage(error, 'No se pudo confirmar el ingreso. Consulta la estadía por placa antes de reintentar.'))
-      if (error instanceof ParkingError && (error.code === 'space-unavailable' || error.code === 'no-spaces')) {
-        setSpaceId('')
-        setRevision((value) => value + 1)
+      if (error instanceof ParkingError && error.code === 'active-stay') {
+        setErrors({ plate: error.message })
+        form.querySelector<HTMLInputElement>('#entry-plate')?.focus()
+      } else {
+        setFailure(errorMessage(error, 'No se pudo confirmar el ingreso. Consulta la estadía por placa antes de reintentar.'))
+        if (error instanceof ParkingError && (error.code === 'space-unavailable' || error.code === 'no-spaces')) {
+          setSpaceId('')
+          setRevision((value) => value + 1)
+        }
       }
     } finally {
       pending.current = false
@@ -59,12 +71,18 @@ export function EntryForm() {
     <form className="card form-card" onSubmit={submit} noValidate>
       <div className="field">
         <label htmlFor="entry-plate">Placa</label>
-        <input id="entry-plate" value={plate} onChange={(event) => setPlate(event.target.value)} placeholder="GBA-1234" autoCapitalize="characters" required aria-invalid={Boolean(errors.plate)} aria-describedby={errors.plate ? 'error-plate' : undefined} />
+        <input id="entry-plate" value={plate} onChange={(event) => {
+          setPlate(event.target.value)
+          clearFieldError('plate')
+        }} placeholder="GBA-1234" autoCapitalize="characters" required aria-invalid={Boolean(errors.plate)} aria-describedby={errors.plate ? 'error-plate' : undefined} />
         {errors.plate && <p id="error-plate" className="field-error" role="alert">{errors.plate}</p>}
       </div>
       <div className="field">
         <label htmlFor="entry-category">Categoría del vehículo</label>
-        <select id="entry-category" value={category} onChange={(event) => setCategory(event.target.value)} required aria-invalid={Boolean(errors.category)} aria-describedby={errors.category ? 'error-category' : undefined}>
+        <select id="entry-category" value={category} onChange={(event) => {
+          setCategory(event.target.value)
+          clearFieldError('category')
+        }} required aria-invalid={Boolean(errors.category)} aria-describedby={errors.category ? 'error-category' : undefined}>
           <option value="">Selecciona una categoría</option>
           {Object.entries(vehicleCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
@@ -72,7 +90,10 @@ export function EntryForm() {
       </div>
       <div className="field">
         <label htmlFor="entry-space">Plaza disponible</label>
-        <select id="entry-space" value={spaceId} onChange={(event) => setSpaceId(event.target.value)} disabled={available.length === 0} required aria-invalid={Boolean(errors.space)} aria-describedby={errors.space ? 'error-space' : undefined}>
+        <select id="entry-space" value={spaceId} onChange={(event) => {
+          setSpaceId(event.target.value)
+          clearFieldError('space')
+        }} disabled={available.length === 0} required aria-invalid={Boolean(errors.space)} aria-describedby={errors.space ? 'error-space' : undefined}>
           <option value="">Selecciona una plaza</option>
           {available.map((space) => <option key={space.id} value={space.id}>{space.label}</option>)}
         </select>

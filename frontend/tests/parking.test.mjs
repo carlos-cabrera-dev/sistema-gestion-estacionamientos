@@ -67,6 +67,16 @@ test('rechaza plazas ocupadas, reservas simultáneas y cero cupos', async () => 
   await assert.rejects(service.registerEntry({ ...entry, spaceId: '11' }), { code: 'no-spaces' })
 })
 
+test('rechaza una segunda estadía activa de la misma placa sin consumir plaza ni ticket', async () => {
+  const { service } = demo()
+  const first = await service.registerEntry({ plate: 'GBC-1234', category: 'car', spaceId: '4' })
+  await assert.rejects(service.registerEntry({ plate: ' gbc1234 ', category: 'pickup', spaceId: '5' }), { code: 'active-stay' })
+  assert.equal((await service.listSpaces()).find((space) => space.id === '5')?.status, 'available')
+  assert.deepEqual(await service.searchStays({ by: 'plate', value: 'GBC1234' }), [first])
+  const next = await service.registerEntry({ plate: 'GBC5678', category: 'pickup', spaceId: '5' })
+  assert.equal(next.id, 'DEMO-005')
+})
+
 test('informa errores de almacenamiento y el modo API no confirma ingresos simulados', async () => {
   const service = createDemoService({ getItem: () => null, setItem: () => { throw new Error('Almacenamiento no disponible') } })
   const entry = { plate: 'GBC1234', category: 'car', spaceId: '4' }
