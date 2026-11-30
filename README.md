@@ -61,6 +61,8 @@ En macOS o Linux, usar `VITE_PARKING_MODE=demo npm run dev`. Los datos simulados
 
 Ejecutar `npm test` para verificar los servicios y validaciones. El botón de conexión consulta la API real en ambos modos.
 
+Para repetir las pruebas de navegador desde `frontend`, instalar Chromium con `npx playwright install chromium` y ejecutar `npm run test:e2e`. La prueba inicia y cierra su propio servidor Vite en modo demostración. Comprueba el flujo en escritorio y móvil, los mensajes del formulario, los conflictos de placa y plaza, el cambio de los indicadores y el mensaje de conexión fallida mediante una solicitud interrumpida. El backend puede ejecutarse aparte para comprobar `/health` realmente.
+
 ### Integración con FastAPI
 
 El modo normal se activa al iniciar Vite sin `VITE_PARKING_MODE=demo`. Si se configuró la variable en PowerShell, ejecutar `Remove-Item Env:VITE_PARKING_MODE` y reiniciar Vite. La compilación de producción siempre utiliza el modo normal. FastAPI documenta en `/docs` únicamente `GET /health`. El modo normal muestra que las operaciones de estacionamiento están pendientes.
@@ -75,6 +77,8 @@ Operaciones pendientes de confirmar en OpenAPI antes de conectar FastAPI:
 | Buscar estadías | Busca por placa o ticket y recibe estadías con identificador, vehículo, plaza, fecha de ingreso y estado |
 
 `frontend/src/parking/models.ts` describe los tipos que usan las vistas. `frontend/src/parking/service.ts` es el punto de integración para adaptar los datos cuando FastAPI publique las rutas y los esquemas.
+
+La confirmación real requiere que el backend guarde el ingreso y marque la plaza como ocupada en la misma transacción. La API debe rechazar una segunda estadía activa para la misma placa y resolver los intentos simultáneos sobre una plaza. Cuando existan estas operaciones, repetir las pruebas de registro, consulta, duplicados, concurrencia y actualización de indicadores contra FastAPI.
 
 ## PostgreSQL opcional
 
