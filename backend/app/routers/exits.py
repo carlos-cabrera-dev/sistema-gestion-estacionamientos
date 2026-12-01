@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Cobro, Estadia, Tarifa
-from ..schemas import ExitQuote, ExitRequest
+from ..schemas import ExitQuote, ExitRequest, PaymentRequest, ReceiptResponse
 from ..security import current_user, require_roles
 
 router = APIRouter(prefix="/exits", tags=["salidas y cobros"])
@@ -31,4 +31,19 @@ def quote(payload: ExitRequest, db: Session = Depends(get_db), _: object = Depen
     stay = _find_stay(payload, db); tariff = db.get(Tarifa, stay.id_tarifa)
     if not tariff: raise HTTPException(422, "La estadía no tiene tarifa válida")
     return _quote(stay, tariff, datetime.now(timezone.utc))
+
+@router.post("/close", response_model=ReceiptResponse)
+def close_exit(payload: PaymentRequest, db: Session = Depends(get_db), user = Depends(require_roles("ADMINISTRADOR", "OPERADOR", "CAJERO"))):
+    stay = _find_stay(payload, db, lock=True); tariff = db.get(Tarifa, stay.id_tarifa)
+    if not tariff: raise HTTPException(422, "La estadía no tiene tarifa válida")
+    when = datetime.now(timezone.utc); quote = _quote(stay, tariff, when)
+    if payload.medio_pago not in {"EFECTIVO", "TARJETA", "TRANSFERENCIA"}: raise HTTPException(422, "Medio de pago inválido")
+    existing = db.scalar(select(Cobro).where(Cobro.id_estadia == stay.id_estadia).with_for_update())
+    if existing: raise HTTPException(409, "La estadía ya tiene un cobro")
+    stay.fecha_hora_salida = when; stay.estado = "CERRADA"
+    cobro = None
+    if quote.monto > 0:
+        cobro = Cobro(id_estadia=stay.id_estadia, id_usuario=user.id_usuario, monto_pagado=quote.monto, fecha_hora_pago=when, medio_pago=payload.medio_pago); db.add(cobro)
+    db.commit()
+    return ReceiptResponse(**quote.model_dump(), id_cobro=cobro.id_cobro if cobro else None, medio_pago=payload.medio_pago if cobro else None, estado_pago="PAGADO" if cobro else "TOLERANCIA")
 
