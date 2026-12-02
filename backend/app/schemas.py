@@ -24,9 +24,9 @@ class EntryResponse(BaseModel):
     id_estadia: int; codigo_ticket: str; id_vehiculo: int; id_espacio: int; id_tarifa: int; fecha_hora_ingreso: datetime; estado: str
 class ExitQuote(BaseModel):
     id_estadia: int; codigo_ticket: str; fecha_hora_ingreso: datetime; fecha_hora_salida: datetime; minutos_permanencia: int; minutos_cobrados: int; monto: Decimal; tolerancia_aplicada: bool
+class ExitRequest(BaseModel):
+    ticket: str | None = None; id_estadia: int | None = None
 class PaymentRequest(ExitRequest):
     medio_pago: str = "EFECTIVO"
 class ReceiptResponse(ExitQuote):
     id_cobro: int | None = None; medio_pago: str | None = None; estado_pago: str
-class ExitRequest(BaseModel):
-    ticket: str | None = None; id_estadia: int | None = None
