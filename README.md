@@ -38,7 +38,7 @@ npm install
 npm run dev
 ```
 
-Abrir la URL que indique Vite, normalmente http://localhost:5173, y pulsar «Comprobar conexión con la API». Mantener el backend ejecutándose. Para comprobar la compilación: `npm run build`.
+Abrir la URL que indique Vite, normalmente http://localhost:5173. El panel normal usa la API real; mantener el backend ejecutándose. Para comprobar la compilación: `npm run build`.
 
 ### Demostrar el flujo de ingreso (SCRUM-42 a SCRUM-46)
 
@@ -80,7 +80,7 @@ La confirmación real requiere que el backend guarde el ingreso y marque la plaz
 
 ## PostgreSQL opcional
 
-Con Docker iniciado y `.env` configurado, desde la raíz ejecutar `docker compose up -d db`. El servicio queda disponible únicamente en localhost, puerto 5432. La configuración reserva un volumen persistente; `docker compose down` detiene el contenedor sin eliminar datos. La API inicial todavía no se conecta a PostgreSQL: la implementación de tablas, conexión y migraciones corresponde a las siguientes tareas del sprint. No usar estas contraseñas ni la configuración local en producción.
+Con Docker iniciado y `.env` configurado, desde la raíz ejecutar `docker compose up -d db`. El servicio queda disponible únicamente en `127.0.0.1:5433` (PostgreSQL usa el puerto interno 5432). La configuración reserva un volumen persistente; `docker compose down` detiene el contenedor sin eliminar datos. Aplicar las migraciones antes de iniciar la API y no usar estas contraseñas ni la configuración local en producción.
 
 ## Trabajo en equipo
 
