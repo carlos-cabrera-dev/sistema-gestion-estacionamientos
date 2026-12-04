@@ -27,6 +27,7 @@ class ExitQuote(BaseModel):
 class ExitRequest(BaseModel):
     ticket: str | None = None; id_estadia: int | None = None
 class PaymentRequest(ExitRequest):
-    medio_pago: str = "EFECTIVO"; monto_recibido: Decimal | None = None
+    medio_pago: str = Field(default="EFECTIVO", pattern="^(EFECTIVO|TARJETA|TRANSFERENCIA)$")
+    monto_recibido: Decimal | None = Field(default=None, ge=0)
 class ReceiptResponse(ExitQuote):
     id_cobro: int | None = None; medio_pago: str | None = None; estado_pago: str; monto_recibido: Decimal | None = None; cambio: Decimal = Decimal("0.00")
