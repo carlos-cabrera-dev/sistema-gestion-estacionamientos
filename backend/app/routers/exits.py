@@ -38,6 +38,8 @@ def close_exit(payload: PaymentRequest, db: Session = Depends(get_db), user = De
     if not tariff: raise HTTPException(422, "La estadía no tiene tarifa válida")
     when = datetime.now(timezone.utc); quote = _quote(stay, tariff, when)
     if payload.medio_pago not in {"EFECTIVO", "TARJETA", "TRANSFERENCIA"}: raise HTTPException(422, "Medio de pago inválido")
+    received = payload.monto_recibido if payload.monto_recibido is not None else quote.monto
+    if quote.monto > 0 and payload.medio_pago == "EFECTIVO" and received < quote.monto: raise HTTPException(422, "El monto recibido es insuficiente")
     existing = db.scalar(select(Cobro).where(Cobro.id_estadia == stay.id_estadia).with_for_update())
     if existing: raise HTTPException(409, "La estadía ya tiene un cobro")
     stay.fecha_hora_salida = when; stay.estado = "CERRADA"
@@ -45,5 +47,5 @@ def close_exit(payload: PaymentRequest, db: Session = Depends(get_db), user = De
     if quote.monto > 0:
         cobro = Cobro(id_estadia=stay.id_estadia, id_usuario=user.id_usuario, monto_pagado=quote.monto, fecha_hora_pago=when, medio_pago=payload.medio_pago); db.add(cobro)
     db.commit()
-    return ReceiptResponse(**quote.model_dump(), id_cobro=cobro.id_cobro if cobro else None, medio_pago=payload.medio_pago if cobro else None, estado_pago="PAGADO" if cobro else "TOLERANCIA")
+    return ReceiptResponse(**quote.model_dump(), id_cobro=cobro.id_cobro if cobro else None, medio_pago=payload.medio_pago if cobro else None, estado_pago="PAGADO" if cobro else "TOLERANCIA", monto_recibido=received, cambio=max(Decimal("0.00"), received - quote.monto))
 
