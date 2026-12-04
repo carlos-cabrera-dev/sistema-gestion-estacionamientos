@@ -5,14 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import Estadia, Espacio, Tarifa, Vehiculo
+from ..models import Auditoria, Estadia, Espacio, Tarifa, Vehiculo
 from ..schemas import EntryRequest, EntryResponse
 from ..security import require_roles
 
 router = APIRouter(prefix="/entries", tags=["ingresos"])
 
 @router.post("", response_model=EntryResponse, status_code=201)
-def register_entry(payload: EntryRequest, db: Session = Depends(get_db), _: object = Depends(require_roles("ADMINISTRADOR", "OPERADOR"))):
+def register_entry(payload: EntryRequest, db: Session = Depends(get_db), user = Depends(require_roles("ADMINISTRADOR", "OPERADOR"))):
     """Registra vehículo y estadía en una transacción; bloquea la plaza seleccionada."""
     try:
         space = db.scalar(select(Espacio).where(Espacio.id_espacio == payload.id_espacio).with_for_update())
@@ -27,7 +27,7 @@ def register_entry(payload: EntryRequest, db: Session = Depends(get_db), _: obje
         active_vehicle = db.scalar(select(Estadia.id_estadia).where(Estadia.id_vehiculo == vehicle.id_vehiculo, Estadia.estado == "ABIERTA").with_for_update())
         if active_vehicle: raise HTTPException(409, "El vehículo ya tiene una estadía activa")
         stay = Estadia(codigo_ticket=f"T-{datetime.now(timezone.utc):%Y%m%d%H%M%S}-{uuid4().hex[:6].upper()}", fecha_hora_ingreso=datetime.now(timezone.utc), estado="ABIERTA", id_vehiculo=vehicle.id_vehiculo, id_espacio=space.id_espacio, id_tarifa=tariff.id_tarifa)
-        db.add(stay); db.commit(); db.refresh(stay)
+        db.add(stay); db.flush(); db.add(Auditoria(id_usuario=user.id_usuario, accion="CREAR", entidad="ESTADIA", entidad_id=stay.id_estadia, detalle="Ingreso registrado", fecha_hora=datetime.now(timezone.utc))); db.commit(); db.refresh(stay)
         return stay
     except HTTPException: db.rollback(); raise
     except IntegrityError as error: db.rollback(); raise HTTPException(409, "No se pudo registrar la estadía; intente nuevamente") from error

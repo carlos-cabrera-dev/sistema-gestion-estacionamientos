@@ -1,9 +1,10 @@
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import Espacio, Estadia
+from ..models import Auditoria, Espacio, Estadia
 from ..schemas import SpaceCreate, SpaceResponse, SpaceUpdate
 from ..security import require_roles
 
@@ -23,10 +24,17 @@ def create_space(payload: SpaceCreate, db: Session = Depends(get_db), _: object 
     db.refresh(space); return space
 
 @router.patch("/{space_id}", response_model=SpaceResponse)
-def update_space(space_id: int, payload: SpaceUpdate, db: Session = Depends(get_db), _: object = Depends(require_roles("ADMINISTRADOR", "SUPERVISOR"))):
+def update_space(space_id: int, payload: SpaceUpdate, db: Session = Depends(get_db), user = Depends(require_roles("ADMINISTRADOR", "SUPERVISOR"))):
     space = db.get(Espacio, space_id)
     if not space: raise HTTPException(404, "Espacio no encontrado")
-    for key, value in payload.model_dump(exclude_unset=True).items(): setattr(space, key, value)
+    changes = payload.model_dump(exclude_unset=True)
+    if changes.get("habilitado") is False:
+        active = db.scalar(select(Estadia.id_estadia).where(Estadia.id_espacio == space_id, Estadia.estado == "ABIERTA"))
+        if active: raise HTTPException(409, "No se puede deshabilitar una plaza con estadía activa")
+    for key, value in changes.items(): setattr(space, key, value)
     try: db.commit()
     except IntegrityError as error: db.rollback(); raise HTTPException(409, "Código de espacio duplicado") from error
-    db.refresh(space); return space
+    db.refresh(space)
+    db.add(Auditoria(id_usuario=user.id_usuario, accion="ACTUALIZAR", entidad="ESPACIO", entidad_id=space.id_espacio, detalle="Espacio actualizado", fecha_hora=datetime.now(timezone.utc)))
+    db.commit()
+    return space

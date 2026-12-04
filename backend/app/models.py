@@ -43,3 +43,9 @@ class Cobro(Base):
     __tablename__ = "cobro"
     id_cobro: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     id_estadia: Mapped[int] = mapped_column(ForeignKey("estadia.id_estadia")); id_usuario: Mapped[int] = mapped_column(ForeignKey("usuario.id_usuario")); monto_pagado: Mapped[float] = mapped_column(Numeric(10, 2)); fecha_hora_pago: Mapped[object] = mapped_column(DateTime(timezone=True)); medio_pago: Mapped[str] = mapped_column(String(20))
+
+class Auditoria(Base):
+    __tablename__ = "auditoria"
+    id_auditoria: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id_usuario: Mapped[int | None] = mapped_column(ForeignKey("usuario.id_usuario"), nullable=True)
+    accion: Mapped[str] = mapped_column(String(80)); entidad: Mapped[str] = mapped_column(String(80)); entidad_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True); detalle: Mapped[str] = mapped_column(String(1000)); fecha_hora: Mapped[object] = mapped_column(DateTime(timezone=True))

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import Cobro, Estadia, Tarifa
+from ..models import Auditoria, Cobro, Estadia, Tarifa, Vehiculo
 from ..schemas import ExitQuote, ExitRequest, PaymentRequest, ReceiptResponse
 from ..security import current_user, require_roles
 
@@ -47,9 +47,11 @@ def close_exit(payload: PaymentRequest, db: Session = Depends(get_db), user = De
     if quote.monto > 0:
         cobro = Cobro(id_estadia=stay.id_estadia, id_usuario=user.id_usuario, monto_pagado=quote.monto, fecha_hora_pago=when, medio_pago=payload.medio_pago); db.add(cobro)
     try:
+        db.add(Auditoria(id_usuario=user.id_usuario, accion="CERRAR", entidad="ESTADIA", entidad_id=stay.id_estadia, detalle="Salida y cobro procesados", fecha_hora=when))
         db.commit()
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(409, "No se pudo completar el cobro; intente nuevamente") from error
-    return ReceiptResponse(**quote.model_dump(), id_cobro=cobro.id_cobro if cobro else None, medio_pago=payload.medio_pago if cobro else None, estado_pago="PAGADO" if cobro else "TOLERANCIA", monto_recibido=received, cambio=max(Decimal("0.00"), received - quote.monto))
+    vehicle = db.get(Vehiculo, stay.id_vehiculo)
+    return ReceiptResponse(**quote.model_dump(), id_cobro=cobro.id_cobro if cobro else None, medio_pago=payload.medio_pago if cobro else None, estado_pago="PAGADO" if cobro else "TOLERANCIA", monto_recibido=received, cambio=max(Decimal("0.00"), received - quote.monto), placa=vehicle.placa if vehicle else None, tipo_vehiculo=vehicle.tipo_vehiculo if vehicle else None, tarifa=tariff.nombre)
 

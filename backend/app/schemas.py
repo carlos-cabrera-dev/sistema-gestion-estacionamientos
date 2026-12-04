@@ -18,6 +18,15 @@ class SpaceUpdate(BaseModel):
 class SpaceResponse(SpaceCreate):
     model_config = ConfigDict(from_attributes=True)
     id_espacio: int; disponible: bool = True
+class TariffCreate(BaseModel):
+    nombre: str = Field(min_length=2, max_length=80); valor_base: Decimal = Field(ge=0); fraccion_minutos: int = Field(gt=0); tolerancia_minutos: int = Field(ge=0); vigencia_desde: date; vigencia_hasta: date | None = None
+class TariffUpdate(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=80); valor_base: Decimal | None = Field(default=None, ge=0); fraccion_minutos: int | None = Field(default=None, gt=0); tolerancia_minutos: int | None = Field(default=None, ge=0); vigencia_desde: date | None = None; vigencia_hasta: date | None = None
+class TariffResponse(TariffCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id_tarifa: int
+class UserUpdate(BaseModel):
+    nombres: str | None = Field(default=None, min_length=2, max_length=120); correo: EmailStr | None = None; rol: str | None = None; estado: str | None = None; password: str | None = Field(default=None, min_length=8, max_length=128)
 class EntryRequest(BaseModel):
     placa: str = Field(min_length=1, max_length=10); tipo_vehiculo: str; tamano: str; id_espacio: int; id_tarifa: int
 class EntryResponse(BaseModel):
@@ -30,4 +39,4 @@ class PaymentRequest(ExitRequest):
     medio_pago: str = Field(default="EFECTIVO", pattern="^(EFECTIVO|TARJETA|TRANSFERENCIA)$")
     monto_recibido: Decimal | None = Field(default=None, ge=0)
 class ReceiptResponse(ExitQuote):
-    id_cobro: int | None = None; medio_pago: str | None = None; estado_pago: str; monto_recibido: Decimal | None = None; cambio: Decimal = Decimal("0.00")
+    id_cobro: int | None = None; medio_pago: str | None = None; estado_pago: str; monto_recibido: Decimal | None = None; cambio: Decimal = Decimal("0.00"); placa: str | None = None; tipo_vehiculo: str | None = None; tarifa: str | None = None
