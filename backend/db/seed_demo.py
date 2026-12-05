@@ -1,98 +1,128 @@
-"""Carga datos demo idempotentes para validar todos los flujos del sistema.
+"""Carga escenarios de presentación sin eliminar ni duplicar operaciones existentes.
 
-Uso desde la raíz del repositorio:
-    python backend/db/seed_demo.py
-
-No elimina datos existentes. Todas las filas creadas por este script usan el
-prefijo ``DEMO`` y se pueden identificar fácilmente para una limpieza manual.
+Uso: python backend/db/seed_demo.py
+Reutiliza el estacionamiento, las doce plazas y las tarifas actuales.
 """
-from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 import sys
 
 from sqlalchemy import select
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from backend.app.database import SessionLocal
+from backend.app.models import Auditoria, Cobro, Estadia, Espacio, Estacionamiento, Tarifa, Usuario, Vehiculo
+from backend.app.security import hash_password
 
-from backend.app.database import SessionLocal  # noqa: E402
-from backend.app.models import Cobro, Estadia, Espacio, Estacionamiento, Tarifa, Usuario, Vehiculo  # noqa: E402
-from backend.app.security import hash_password  # noqa: E402
-
-
+ECUADOR = timezone(timedelta(hours=-5))
 DEMO_PASSWORD = "Demo123!"
-NOW = datetime.now(timezone.utc)
 
 
-def get_or_create(db, model, lookup, values):
-    row = db.scalar(select(model).filter_by(**lookup))
-    if row is None:
-        row = model(**lookup, **values)
-        db.add(row)
-        db.flush()
-    return row
-
-
-def main() -> None:
+def main():
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(ECUADOR).date()
+    created = 0
     with SessionLocal() as db:
+        parking = db.scalar(select(Estacionamiento).where(Estacionamiento.nombre == "Estacionamiento Central"))
+        if parking is None:
+            parking = Estacionamiento(nombre="Estacionamiento Central", ubicacion="Guayaquil, zona de prueba", estado="ACTIVO")
+            db.add(parking)
+            db.flush()
         users = {}
         for username, name, role in [
-            ("demo_admin", "Administrador Demo", "ADMINISTRADOR"),
-            ("demo_operador", "Operador Demo", "OPERADOR"),
-            ("demo_cajero", "Cajero Demo", "CAJERO"),
-            ("demo_supervisor", "Supervisor Demo", "SUPERVISOR"),
-            ("demo_gerencia", "Gerencia Demo", "GERENCIA"),
+            ("demo_admin", "Administración", "ADMINISTRADOR"),
+            ("demo_operador", "Operación y caja", "OPERADOR,CAJERO"),
+            ("demo_cajero", "Caja y operación", "CAJERO"),
+            ("demo_supervisor", "Supervisión", "SUPERVISOR"),
+            ("demo_gerencia", "Gerencia", "GERENCIA"),
         ]:
-            users[role] = get_or_create(
-                db, Usuario, {"username": username},
-                {"nombres": name, "correo": f"{username}@demo.local", "rol": role, "estado": "ACTIVO", "password_hash": hash_password(DEMO_PASSWORD)},
-            )
+            user = db.scalar(select(Usuario).where(Usuario.username == username))
+            if user is None:
+                user = Usuario(username=username, nombres=name, correo=f"{username}@demo.local", rol=role, estado="ACTIVO", password_hash=hash_password(DEMO_PASSWORD))
+                db.add(user)
+                db.flush()
+            users[username] = user
 
-        parking = get_or_create(db, Estacionamiento, {"nombre": "DEMO Central"}, {"ubicacion": "Av. Principal 100", "estado": "ACTIVO"})
         spaces = {}
-        for code, size, enabled in [("D-01", "MEDIANO", True), ("D-02", "MEDIANO", True), ("D-03", "GRANDE", True), ("D-04", "MEDIANO", True), ("D-05", "GRANDE", True), ("D-06", "MEDIANO", True), ("D-07", "MEDIANO", True), ("D-08", "GRANDE", True), ("D-09", "MEDIANO", True), ("D-10", "MEDIANO", True), ("D-11", "GRANDE", True), ("D-12", "MEDIANO", False)]:
-            spaces[code] = get_or_create(db, Espacio, {"id_estacionamiento": parking.id_estacionamiento, "codigo": code}, {"tamano": size, "habilitado": enabled})
+        for number in range(1, 13):
+            code = f"D-{number:02d}"
+            size = "MEDIANO" if number <= 8 else "GRANDE"
+            space = db.scalar(select(Espacio).where(Espacio.id_estacionamiento == parking.id_estacionamiento, Espacio.codigo == code))
+            if space is None:
+                space = Espacio(id_estacionamiento=parking.id_estacionamiento, codigo=code, tamano=size, habilitado=number not in {8, 12})
+                db.add(space)
+                db.flush()
+            if space.tamano != size:
+                raise ValueError(f"La plaza {code} no coincide con el tamaño de presentación esperado")
+            spaces[code] = space
 
         tariffs = {}
-        for name, value, size in [("DEMO Auto Mediano", Decimal("0.50"), "MEDIANO"), ("DEMO Auto Grande", Decimal("0.75"), "GRANDE")]:
-            tariffs[size] = get_or_create(db, Tarifa, {"nombre": name}, {"tamano": size, "valor_base": value, "fraccion_minutos": 30, "tolerancia_minutos": 10, "vigencia_desde": date.today()})
+        for size, price in [("MEDIANO", "0.25"), ("GRANDE", "0.30")]:
+            tariff = db.scalar(select(Tarifa).where(Tarifa.tamano == size, Tarifa.activa.is_(True)))
+            if tariff is None:
+                tariff = Tarifa(nombre=f"Tarifa {size.lower()}", tamano=size, activa=True, valor_base=Decimal(price), fraccion_minutos=15, tolerancia_minutos=0, vigencia_desde=today)
+                db.add(tariff)
+                db.flush()
+            if tariff.vigencia_desde > today or (tariff.vigencia_hasta and tariff.vigencia_hasta < today):
+                raise ValueError(f"La tarifa actual de {size} no está vigente")
+            tariffs[size] = tariff
 
         vehicles = {}
-        for plate, kind, size in [("DEMO001", "AUTOMOVIL", "MEDIANO"), ("DEMO002", "AUTOMOVIL", "MEDIANO"), ("DEMO003", "AUTOMOVIL", "GRANDE"), ("DEMO004", "AUTOMOVIL", "GRANDE"), ("DEMO005", "AUTOMOVIL", "MEDIANO")]:
-            vehicles[plate] = get_or_create(db, Vehiculo, {"placa": plate}, {"tipo_vehiculo": kind, "tamano": size})
+        for plate, size in [("GAA1234","MEDIANO"),("GAB2345","MEDIANO"),("GAC3456","MEDIANO"),("GAD4567","MEDIANO"),("GAE5678","GRANDE"),("GAF6789","GRANDE"),("GAG7890","GRANDE"),("GAH8901","GRANDE")]:
+            vehicle = db.scalar(select(Vehiculo).where(Vehiculo.placa == plate))
+            if vehicle is None:
+                vehicle = Vehiculo(placa=plate, tipo_vehiculo="AUTOMOVIL", tamano=size)
+                db.add(vehicle)
+                db.flush()
+            if vehicle.tamano != size:
+                raise ValueError(f"El tamaño de {plate} no coincide con el escenario")
+            vehicles[plate] = vehicle
 
-        def stay(ticket, plate, space, size, minutes, closed=False, paid=False, medio_pago="EFECTIVO"):
-            row = db.scalar(select(Estadia).where(Estadia.codigo_ticket == ticket))
-            if row is not None:
-                return row
-            entered = NOW - timedelta(minutes=minutes)
-            exited = NOW if closed else None
-            row = Estadia(codigo_ticket=ticket, fecha_hora_ingreso=entered, fecha_hora_salida=exited, estado="CERRADA" if closed else "ABIERTA", id_vehiculo=vehicles[plate].id_vehiculo, id_espacio=spaces[space].id_espacio, id_tarifa=tariffs[size].id_tarifa)
+        def stay(ticket, plate, code, entered, exited=None, method=None):
+            nonlocal created
+            if db.scalar(select(Estadia.id_estadia).where(Estadia.codigo_ticket == ticket)):
+                return
+            space, vehicle = spaces[code], vehicles[plate]
+            if space.tamano != vehicle.tamano:
+                raise ValueError("Plaza y vehículo incompatibles")
+            tariff = tariffs[vehicle.tamano]
+            if exited is None:
+                if not space.habilitado:
+                    raise ValueError(f"La plaza {code} está fuera de servicio")
+                active = db.scalar(select(Estadia.id_estadia).where(Estadia.estado == "ABIERTA", (Estadia.id_vehiculo == vehicle.id_vehiculo) | (Estadia.id_espacio == space.id_espacio)))
+                if active:
+                    raise ValueError(f"No se puede asignar {plate} a {code}: hay una estadía abierta")
+            row = Estadia(codigo_ticket=ticket, id_vehiculo=vehicle.id_vehiculo, id_espacio=space.id_espacio, id_tarifa=tariff.id_tarifa, fecha_hora_ingreso=entered, fecha_hora_salida=exited, estado="CERRADA" if exited else "ABIERTA")
             db.add(row)
             db.flush()
-            if paid:
-                blocks = (max(0, minutes - 10) + 29) // 30
-                amount = tariffs[size].valor_base * blocks
-                db.add(Cobro(id_estadia=row.id_estadia, id_usuario=users["CAJERO"].id_usuario, monto_pagado=amount, fecha_hora_pago=NOW, medio_pago=medio_pago))
-            return row
+            created += 1
+            if exited:
+                seconds = Decimal(str((exited - entered).total_seconds()))
+                billable = max(Decimal(0), seconds - Decimal(tariff.tolerancia_minutos * 60))
+                blocks = max(Decimal(1), (billable / Decimal(tariff.fraccion_minutos * 60)).to_integral_value(rounding=ROUND_CEILING))
+                db.add(Cobro(id_estadia=row.id_estadia, id_usuario=users["demo_cajero"].id_usuario, monto_pagado=(blocks * tariff.valor_base).quantize(Decimal(".01")), medio_pago=method, fecha_hora_pago=exited))
 
-        stay("DEMO-OPEN-001", "DEMO001", "D-02", "MEDIANO", 45)
-        stay("DEMO-OPEN-002", "DEMO002", "D-03", "MEDIANO", 5)
-        stay("DEMO-OPEN-003", "DEMO004", "D-07", "GRANDE", 75)
-        stay("DEMO-OPEN-004", "DEMO005", "D-08", "MEDIANO", 120)
-        stay("DEMO-CLOSED-001", "DEMO003", "D-04", "MEDIANO", 95, closed=True, paid=True)
-        stay("DEMO-CLOSED-002", "DEMO004", "D-05", "GRANDE", 5, closed=True, paid=False)
-        stay("DEMO-CLOSED-003", "DEMO005", "D-06", "MEDIANO", 75, closed=True, paid=True)
-        stay("DEMO-CLOSED-004", "DEMO001", "D-10", "MEDIANO", 65, closed=True, paid=True, medio_pago="TARJETA")
-        stay("DEMO-CLOSED-005", "DEMO002", "D-12", "PEQUENO", 155, closed=True, paid=True, medio_pago="TRANSFERENCIA")
+        def closed(ticket, plate, code, duration, exited, method):
+            stay(ticket, plate, code, exited - timedelta(minutes=duration), exited, method)
+
+        closed("T-PRES-PAG-001", "GAC3456", "D-03", 30, now - timedelta(minutes=20), "EFECTIVO")
+        closed("T-PRES-PAG-002", "GAG7890", "D-11", 45, now - timedelta(minutes=90), "TARJETA")
+        closed("T-PRES-PAG-003", "GAD4567", "D-04", 65, now - timedelta(minutes=150), "TRANSFERENCIA")
+        closed("T-PRES-PAG-004", "GAA1234", "D-01", 15, now - timedelta(minutes=30), "EFECTIVO")
+        yesterday = datetime.combine(today - timedelta(days=1), datetime.min.time(), ECUADOR)
+        closed("T-PRES-PAG-005", "GAC3456", "D-03", 90, yesterday + timedelta(hours=13, minutes=30), "TARJETA")
+        closed("T-PRES-PAG-006", "GAG7890", "D-11", 120, yesterday + timedelta(hours=17), "TRANSFERENCIA")
+
+        for number, plate, code, age in [(1,"GAA1234","D-01",5),(2,"GAB2345","D-02",35),(3,"GAE5678","D-09",20),(4,"GAF6789","D-10",70)]:
+            stay(f"T-PRES-{number:03d}", plate, code, now - timedelta(minutes=age))
+
+        if created:
+            db.add(Auditoria(id_usuario=users["demo_admin"].id_usuario, accion="CARGAR_DATOS", entidad="DEMOSTRACION", entidad_id=None, detalle=f"Se cargaron {created} estadías de presentación con sus cobros de ejemplo", fecha_hora=now))
         db.commit()
-
-    print("Datos demo cargados correctamente")
-    print(f"Usuarios demo: demo_admin, demo_operador, demo_cajero, demo_supervisor, demo_gerencia")
-    print(f"Contraseña demo: {DEMO_PASSWORD}")
-    print("Tickets abiertos: DEMO-OPEN-001, DEMO-OPEN-002, DEMO-OPEN-003, DEMO-OPEN-004")
-    print("Tickets cerrados: DEMO-CLOSED-001, DEMO-CLOSED-002, DEMO-CLOSED-003, DEMO-CLOSED-004, DEMO-CLOSED-005")
+    print(f"Datos de presentación preparados. Nuevas estadías: {created}.")
+    print("Tickets de salida: T-PRES-001 (GAA1234), T-PRES-002 (GAB2345), T-PRES-003 (GAE5678), T-PRES-004 (GAF6789).")
+    print("Cobros de ejemplo: T-PRES-PAG-001 a T-PRES-PAG-006.")
 
 
 if __name__ == "__main__":
