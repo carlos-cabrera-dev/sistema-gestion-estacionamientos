@@ -1,10 +1,27 @@
-body[data-role]:not([data-role="ADMINISTRADOR"]) main > header > div:last-child button:first-child { display: none; }
-body[data-role="CAJERO"] .grid > article:nth-child(1),
-body[data-role="CAJERO"] .grid > article:nth-child(2),
-body[data-role="CAJERO"] .grid > article:nth-child(4) { display: none; }
-body[data-role="OPERADOR"] .grid > article:nth-child(4) { display: none; }
-body[data-role="SUPERVISOR"] .grid > article:nth-child(2),
-body[data-role="SUPERVISOR"] .grid > article:nth-child(3),
-body[data-role="GERENCIA"] .grid > article:nth-child(2),
-body[data-role="GERENCIA"] .grid > article:nth-child(3) { display: none; }
-.subtitle { display: none; }
+.admin-layout{display:grid;grid-template-columns:1fr;gap:22px}
+.table-scroll{overflow:auto;max-width:100%;margin-top:16px}
+.data-table{border-collapse:collapse;width:100%;font-size:.93rem;text-align:left}
+.data-table th{background:#102c44;color:#a6ebdf;font-size:.8rem;letter-spacing:.03em}
+.data-table th,.data-table td{padding:14px 12px;border-bottom:1px solid #2a4058;vertical-align:middle}
+.data-table tbody tr:nth-child(even){background:#10243a}
+.data-table td:first-child{font-weight:600}
+.data-table select{min-width:135px}
+.data-table button{white-space:nowrap}
+.form-row,.report-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.report-filters{grid-template-columns:1.3fr 1fr 1fr auto;align-items:end}
+.report-filters button{margin-bottom:14px}
+.tariff-editor{border-top:1px solid #2a4058;margin-top:20px;padding-top:20px}
+.actions,.card-heading{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.card-heading{justify-content:space-between}
+.card-heading h2{margin:0}
+.status.error{color:#ffb4bd;background:#492530;border-radius:10px;padding:12px 16px}
+.issued-ticket{margin-top:18px;border:1px solid #59d6c2;overflow-wrap:anywhere}
+.issued-ticket p{margin:6px 0}
+.reports-card{grid-column:1/-1;min-width:0}
+.report-period{color:#aebed1;margin-top:20px}
+.report-summary{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.data-table td{overflow-wrap:anywhere}
+.card{min-width:0}
+progress{width:100%;height:18px;accent-color:#59d6c2}
+.space:focus-visible{outline:3px solid #59d6c2;outline-offset:3px}
+@media(max-width:760px){.report-filters,.form-row{grid-template-columns:1fr}.report-filters button{margin-bottom:0}.actions{gap:8px}.data-table th,.data-table td{padding:10px 8px}header .actions{justify-content:flex-end}}
