@@ -38,7 +38,7 @@ def scenario():
 
 
 def token(client: TestClient) -> str:
-    response = client.post("/auth/login", json={"username": "prueba_scrum", "password": "Prueba123!"})
+    response = client.post("/auth/login", json={"username": "demo_operador", "password": "Demo123!"})
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 
