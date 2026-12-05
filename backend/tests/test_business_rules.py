@@ -23,7 +23,7 @@ def scenario():
         db.add(parking)
         db.flush()
         space = Espacio(id_estacionamiento=parking.id_estacionamiento, codigo=f"QA-{suffix}", tamano="MEDIANO", habilitado=True)
-        tariff = Tarifa(nombre=f"QA {suffix}", valor_base=0.50, fraccion_minutos=30, tolerancia_minutos=10, vigencia_desde=date.today())
+        tariff = Tarifa(nombre=f"QA {suffix}", tamano="MEDIANO", valor_base=0.50, fraccion_minutos=30, tolerancia_minutos=10, vigencia_desde=date.today())
         db.add_all([space, tariff])
         db.commit()
         yield parking.id_estacionamiento, space.id_espacio, tariff.id_tarifa

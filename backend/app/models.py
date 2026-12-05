@@ -24,7 +24,7 @@ class Vehiculo(Base):
 class Tarifa(Base):
     __tablename__ = "tarifa"
     id_tarifa: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    nombre: Mapped[str] = mapped_column(String(80)); valor_base: Mapped[float] = mapped_column(Numeric(10, 2)); fraccion_minutos: Mapped[int] = mapped_column(); tolerancia_minutos: Mapped[int] = mapped_column()
+    nombre: Mapped[str] = mapped_column(String(80)); tamano: Mapped[str] = mapped_column(String(10)); valor_base: Mapped[float] = mapped_column(Numeric(10, 2)); fraccion_minutos: Mapped[int] = mapped_column(); tolerancia_minutos: Mapped[int] = mapped_column()
     vigencia_desde: Mapped[object] = mapped_column(Date); vigencia_hasta: Mapped[object | None] = mapped_column(Date)
 
 class Estadia(Base):

@@ -21,6 +21,7 @@ def register_entry(payload: EntryRequest, db: Session = Depends(get_db), user = 
         if occupied: raise HTTPException(409, "La plaza ya está ocupada")
         tariff = db.get(Tarifa, payload.id_tarifa)
         if not tariff: raise HTTPException(404, "Tarifa no encontrada")
+        if tariff.tamano != space.tamano or payload.tamano != space.tamano: raise HTTPException(422, "El tamaño del vehículo, la plaza y la tarifa deben coincidir")
         vehicle = db.scalar(select(Vehiculo).where(Vehiculo.placa == payload.placa.upper()).with_for_update())
         if not vehicle:
             vehicle = Vehiculo(placa=payload.placa.upper(), tipo_vehiculo=payload.tipo_vehiculo, tamano=payload.tamano); db.add(vehicle); db.flush()

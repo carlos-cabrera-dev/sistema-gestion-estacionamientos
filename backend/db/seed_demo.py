@@ -55,11 +55,11 @@ def main() -> None:
             spaces[code] = get_or_create(db, Espacio, {"id_estacionamiento": parking.id_estacionamiento, "codigo": code}, {"tamano": size, "habilitado": enabled})
 
         tariffs = {}
-        for name, value, size in [("DEMO Automovil", Decimal("0.50"), "MEDIANO"), ("DEMO Motocicleta", Decimal("0.25"), "PEQUENO"), ("DEMO Camioneta", Decimal("0.75"), "GRANDE")]:
-            tariffs[size] = get_or_create(db, Tarifa, {"nombre": name}, {"valor_base": value, "fraccion_minutos": 30, "tolerancia_minutos": 10, "vigencia_desde": date.today()})
+        for name, value, size in [("DEMO Auto Mediano", Decimal("0.50"), "MEDIANO"), ("DEMO Auto Grande", Decimal("0.75"), "GRANDE")]:
+            tariffs[size] = get_or_create(db, Tarifa, {"nombre": name}, {"tamano": size, "valor_base": value, "fraccion_minutos": 30, "tolerancia_minutos": 10, "vigencia_desde": date.today()})
 
         vehicles = {}
-        for plate, kind, size in [("DEMO001", "AUTOMOVIL", "MEDIANO"), ("DEMO002", "MOTOCICLETA", "PEQUENO"), ("DEMO003", "CAMIONETA", "GRANDE"), ("DEMO004", "SUV", "GRANDE"), ("DEMO005", "OTRO", "MEDIANO")]:
+        for plate, kind, size in [("DEMO001", "AUTOMOVIL", "MEDIANO"), ("DEMO002", "AUTOMOVIL", "MEDIANO"), ("DEMO003", "AUTOMOVIL", "GRANDE"), ("DEMO004", "AUTOMOVIL", "GRANDE"), ("DEMO005", "AUTOMOVIL", "MEDIANO")]:
             vehicles[plate] = get_or_create(db, Vehiculo, {"placa": plate}, {"tipo_vehiculo": kind, "tamano": size})
 
         def stay(ticket, plate, space, size, minutes, closed=False, paid=False, medio_pago="EFECTIVO"):
@@ -78,7 +78,7 @@ def main() -> None:
             return row
 
         stay("DEMO-OPEN-001", "DEMO001", "D-02", "MEDIANO", 45)
-        stay("DEMO-OPEN-002", "DEMO002", "D-03", "GRANDE", 5)
+        stay("DEMO-OPEN-002", "DEMO002", "D-03", "MEDIANO", 5)
         stay("DEMO-OPEN-003", "DEMO004", "D-07", "GRANDE", 75)
         stay("DEMO-OPEN-004", "DEMO005", "D-08", "MEDIANO", 120)
         stay("DEMO-CLOSED-001", "DEMO003", "D-04", "MEDIANO", 95, closed=True, paid=True)

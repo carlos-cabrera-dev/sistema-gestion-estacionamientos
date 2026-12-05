@@ -19,16 +19,16 @@ class SpaceResponse(SpaceCreate):
     model_config = ConfigDict(from_attributes=True)
     id_espacio: int; disponible: bool = True
 class TariffCreate(BaseModel):
-    nombre: str = Field(min_length=2, max_length=80); valor_base: Decimal = Field(ge=0); fraccion_minutos: int = Field(gt=0); tolerancia_minutos: int = Field(ge=0); vigencia_desde: date; vigencia_hasta: date | None = None
+    nombre: str = Field(min_length=2, max_length=80); tamano: str = Field(pattern="^(MEDIANO|GRANDE)$"); valor_base: Decimal = Field(ge=0); fraccion_minutos: int = Field(gt=0); tolerancia_minutos: int = Field(ge=0); vigencia_desde: date; vigencia_hasta: date | None = None
 class TariffUpdate(BaseModel):
-    nombre: str | None = Field(default=None, min_length=2, max_length=80); valor_base: Decimal | None = Field(default=None, ge=0); fraccion_minutos: int | None = Field(default=None, gt=0); tolerancia_minutos: int | None = Field(default=None, ge=0); vigencia_desde: date | None = None; vigencia_hasta: date | None = None
+    nombre: str | None = Field(default=None, min_length=2, max_length=80); tamano: str | None = Field(default=None, pattern="^(MEDIANO|GRANDE)$"); valor_base: Decimal | None = Field(default=None, ge=0); fraccion_minutos: int | None = Field(default=None, gt=0); tolerancia_minutos: int | None = Field(default=None, ge=0); vigencia_desde: date | None = None; vigencia_hasta: date | None = None
 class TariffResponse(TariffCreate):
     model_config = ConfigDict(from_attributes=True)
     id_tarifa: int
 class UserUpdate(BaseModel):
     nombres: str | None = Field(default=None, min_length=2, max_length=120); correo: EmailStr | None = None; rol: str | None = None; estado: str | None = None; password: str | None = Field(default=None, min_length=8, max_length=128)
 class EntryRequest(BaseModel):
-    placa: str = Field(min_length=1, max_length=10); tipo_vehiculo: str; tamano: str; id_espacio: int; id_tarifa: int
+    placa: str = Field(min_length=1, max_length=10); tipo_vehiculo: str = Field(pattern="^AUTOMOVIL$"); tamano: str = Field(pattern="^(MEDIANO|GRANDE)$"); id_espacio: int; id_tarifa: int
 class EntryResponse(BaseModel):
     id_estadia: int; codigo_ticket: str; id_vehiculo: int; id_espacio: int; id_tarifa: int; fecha_hora_ingreso: datetime; estado: str
 class ExitQuote(BaseModel):
