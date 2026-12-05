@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import Auditoria, Espacio, Estadia
+from ..models import Auditoria, Espacio, Estadia, Vehiculo
 from ..schemas import SpaceCreate, SpaceResponse, SpaceUpdate
 from ..security import require_roles
 
@@ -13,8 +13,9 @@ router = APIRouter(prefix="/spaces", tags=["espacios"])
 @router.get("", response_model=list[SpaceResponse])
 def list_spaces(db: Session = Depends(get_db), _: object = Depends(require_roles("ADMINISTRADOR", "OPERADOR", "CAJERO", "SUPERVISOR", "GERENCIA"))):
     occupied = select(Estadia.id_estadia).where(Estadia.id_espacio == Espacio.id_espacio, Estadia.estado == "ABIERTA").exists()
-    rows = db.execute(select(Espacio, (~occupied).label("disponible")).order_by(Espacio.id_espacio))
-    return [{**space.__dict__, "disponible": bool(disponible and space.habilitado)} for space, disponible in rows]
+    active_plate = select(Vehiculo.placa).join(Estadia, Estadia.id_vehiculo == Vehiculo.id_vehiculo).where(Estadia.id_espacio == Espacio.id_espacio, Estadia.estado == "ABIERTA").limit(1).scalar_subquery()
+    rows = db.execute(select(Espacio, (~occupied).label("disponible"), active_plate.label("placa")).order_by(Espacio.id_espacio))
+    return [{**space.__dict__, "disponible": bool(disponible and space.habilitado), "placa": placa} for space, disponible, placa in rows]
 
 @router.post("", response_model=SpaceResponse, status_code=201)
 def create_space(payload: SpaceCreate, db: Session = Depends(get_db), _: object = Depends(require_roles("ADMINISTRADOR", "SUPERVISOR"))):

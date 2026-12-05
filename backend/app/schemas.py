@@ -17,7 +17,7 @@ class SpaceUpdate(BaseModel):
     codigo: str | None = Field(default=None, min_length=1, max_length=30); tamano: str | None = None; habilitado: bool | None = None
 class SpaceResponse(SpaceCreate):
     model_config = ConfigDict(from_attributes=True)
-    id_espacio: int; disponible: bool = True
+    id_espacio: int; disponible: bool = True; placa: str | None = None
 class TariffCreate(BaseModel):
     nombre: str = Field(min_length=2, max_length=80); tamano: str = Field(pattern="^(MEDIANO|GRANDE)$"); valor_base: Decimal = Field(ge=0); fraccion_minutos: int = Field(gt=0); tolerancia_minutos: int = Field(ge=0); vigencia_desde: date; vigencia_hasta: date | None = None
 class TariffUpdate(BaseModel):
