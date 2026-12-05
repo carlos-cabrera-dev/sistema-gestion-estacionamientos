@@ -51,7 +51,7 @@ def main() -> None:
 
         parking = get_or_create(db, Estacionamiento, {"nombre": "DEMO Central"}, {"ubicacion": "Av. Principal 100", "estado": "ACTIVO"})
         spaces = {}
-        for code, size, enabled in [("D-01", "PEQUENO", True), ("D-02", "MEDIANO", True), ("D-03", "GRANDE", True), ("D-04", "MEDIANO", True), ("D-05", "GRANDE", True), ("D-06", "PEQUENO", True), ("D-07", "MEDIANO", True), ("D-08", "GRANDE", True), ("D-09", "PEQUENO", True), ("D-10", "MEDIANO", True), ("D-11", "GRANDE", True), ("D-12", "MEDIANO", False)]:
+        for code, size, enabled in [("D-01", "MEDIANO", True), ("D-02", "MEDIANO", True), ("D-03", "GRANDE", True), ("D-04", "MEDIANO", True), ("D-05", "GRANDE", True), ("D-06", "MEDIANO", True), ("D-07", "MEDIANO", True), ("D-08", "GRANDE", True), ("D-09", "MEDIANO", True), ("D-10", "MEDIANO", True), ("D-11", "GRANDE", True), ("D-12", "MEDIANO", False)]:
             spaces[code] = get_or_create(db, Espacio, {"id_estacionamiento": parking.id_estacionamiento, "codigo": code}, {"tamano": size, "habilitado": enabled})
 
         tariffs = {}

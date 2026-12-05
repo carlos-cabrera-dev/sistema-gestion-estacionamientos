@@ -28,7 +28,7 @@ class TariffResponse(TariffCreate):
 class UserUpdate(BaseModel):
     nombres: str | None = Field(default=None, min_length=2, max_length=120); correo: EmailStr | None = None; rol: str | None = None; estado: str | None = None; password: str | None = Field(default=None, min_length=8, max_length=128)
 class EntryRequest(BaseModel):
-    placa: str = Field(min_length=1, max_length=10); tipo_vehiculo: str = Field(pattern="^AUTOMOVIL$"); tamano: str = Field(pattern="^(MEDIANO|GRANDE)$"); id_espacio: int; id_tarifa: int
+    placa: str = Field(min_length=3, max_length=10, pattern="^[A-Z0-9-]+$"); tipo_vehiculo: str = Field(pattern="^AUTOMOVIL$"); tamano: str = Field(pattern="^(MEDIANO|GRANDE)$"); id_espacio: int; id_tarifa: int
 class EntryResponse(BaseModel):
     id_estadia: int; codigo_ticket: str; id_vehiculo: int; id_espacio: int; id_tarifa: int; fecha_hora_ingreso: datetime; estado: str
 class ExitQuote(BaseModel):
