@@ -62,7 +62,7 @@ def main() -> None:
         for plate, kind, size in [("DEMO001", "AUTOMOVIL", "MEDIANO"), ("DEMO002", "MOTOCICLETA", "PEQUENO"), ("DEMO003", "CAMIONETA", "GRANDE"), ("DEMO004", "SUV", "GRANDE"), ("DEMO005", "OTRO", "MEDIANO")]:
             vehicles[plate] = get_or_create(db, Vehiculo, {"placa": plate}, {"tipo_vehiculo": kind, "tamano": size})
 
-        def stay(ticket, plate, space, size, minutes, closed=False, paid=False):
+        def stay(ticket, plate, space, size, minutes, closed=False, paid=False, medio_pago="EFECTIVO"):
             row = db.scalar(select(Estadia).where(Estadia.codigo_ticket == ticket))
             if row is not None:
                 return row
@@ -74,20 +74,25 @@ def main() -> None:
             if paid:
                 blocks = (max(0, minutes - 10) + 29) // 30
                 amount = tariffs[size].valor_base * blocks
-                db.add(Cobro(id_estadia=row.id_estadia, id_usuario=users["CAJERO"].id_usuario, monto_pagado=amount, fecha_hora_pago=NOW, medio_pago="EFECTIVO"))
+                db.add(Cobro(id_estadia=row.id_estadia, id_usuario=users["CAJERO"].id_usuario, monto_pagado=amount, fecha_hora_pago=NOW, medio_pago=medio_pago))
             return row
 
         stay("DEMO-OPEN-001", "DEMO001", "D-02", "MEDIANO", 45)
         stay("DEMO-OPEN-002", "DEMO002", "D-03", "GRANDE", 5)
+        stay("DEMO-OPEN-003", "DEMO004", "D-07", "GRANDE", 75)
+        stay("DEMO-OPEN-004", "DEMO005", "D-08", "MEDIANO", 120)
         stay("DEMO-CLOSED-001", "DEMO003", "D-04", "MEDIANO", 95, closed=True, paid=True)
         stay("DEMO-CLOSED-002", "DEMO004", "D-05", "GRANDE", 5, closed=True, paid=False)
         stay("DEMO-CLOSED-003", "DEMO005", "D-06", "MEDIANO", 75, closed=True, paid=True)
+        stay("DEMO-CLOSED-004", "DEMO001", "D-10", "MEDIANO", 65, closed=True, paid=True, medio_pago="TARJETA")
+        stay("DEMO-CLOSED-005", "DEMO002", "D-12", "PEQUENO", 155, closed=True, paid=True, medio_pago="TRANSFERENCIA")
         db.commit()
 
     print("Datos demo cargados correctamente")
     print(f"Usuarios demo: demo_admin, demo_operador, demo_cajero, demo_supervisor, demo_gerencia")
     print(f"Contraseña demo: {DEMO_PASSWORD}")
-    print("Tickets: DEMO-OPEN-001, DEMO-OPEN-002, DEMO-CLOSED-001, DEMO-CLOSED-002, DEMO-CLOSED-003")
+    print("Tickets abiertos: DEMO-OPEN-001, DEMO-OPEN-002, DEMO-OPEN-003, DEMO-OPEN-004")
+    print("Tickets cerrados: DEMO-CLOSED-001, DEMO-CLOSED-002, DEMO-CLOSED-003, DEMO-CLOSED-004, DEMO-CLOSED-005")
 
 
 if __name__ == "__main__":
