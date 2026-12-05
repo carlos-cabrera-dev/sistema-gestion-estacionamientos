@@ -1,12 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react'
 
-type Props = { token: string; onAdmin: () => void; onLogout: () => void }
+type Props = { token: string; role: string; onAdmin: () => void; onLogout: () => void }
 const api = async (path: string, token: string, options: RequestInit = {}) => {
   const response = await fetch(`/api${path}`, { ...options, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) } })
   const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.detail || 'No se pudo completar la operación'); return data
 }
 
-export default function OperationalPanel({ token, onAdmin, onLogout }: Props) {
+export default function OperationalPanel({ token, role, onAdmin, onLogout }: Props) {
   const [spaces, setSpaces] = useState<any[]>([]); const [tariffs, setTariffs] = useState<any[]>([]); const [plate, setPlate] = useState(''); const [size, setSize] = useState('MEDIANO'); const [ticket, setTicket] = useState(''); const [quote, setQuote] = useState<any>(); const [receipt, setReceipt] = useState<any>(); const [message, setMessage] = useState(''); const [report, setReport] = useState<any>(); const [reportType, setReportType] = useState('revenue'); const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const load = async () => { const [s, t] = await Promise.all([api('/spaces', token), api('/tariffs', token)]); setSpaces(s); setTariffs(t) }
   const run = async (work: () => Promise<void>) => { try { setMessage('Procesando…'); await work(); setMessage('Operación completada') } catch (e) { setMessage(e instanceof Error ? e.message : 'Error inesperado') } }
