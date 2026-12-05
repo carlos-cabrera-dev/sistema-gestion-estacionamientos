@@ -7,3 +7,4 @@ body[data-role="SUPERVISOR"] .grid > article:nth-child(2),
 body[data-role="SUPERVISOR"] .grid > article:nth-child(3),
 body[data-role="GERENCIA"] .grid > article:nth-child(2),
 body[data-role="GERENCIA"] .grid > article:nth-child(3) { display: none; }
+.subtitle { display: none; }
