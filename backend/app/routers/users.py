@@ -18,11 +18,13 @@ def list_users(db: Session = Depends(get_db), _: object = Depends(require_roles(
 def update_user(user_id: int, payload: UserUpdate, db: Session = Depends(get_db), user = Depends(require_roles("ADMINISTRADOR"))):
     target = db.get(Usuario, user_id)
     if not target: raise HTTPException(404, "Usuario no encontrado")
-    changes = payload.model_dump(exclude_unset=True); role = changes.pop("rol", None); state = changes.pop("estado", None); password = changes.pop("password", None)
+    changes = payload.model_dump(exclude_unset=True); role = changes.pop("rol", None); roles = changes.pop("roles", None); state = changes.pop("estado", None); password = changes.pop("password", None)
     if role is not None and role not in ROLES: raise HTTPException(422, "Rol inválido")
+    if roles is not None and (not roles or not set(roles).issubset(ROLES)): raise HTTPException(422, "Roles inválidos")
     if state is not None and state not in ESTADOS: raise HTTPException(422, "Estado inválido")
     if password is not None: target.password_hash = hash_password(password)
     if role is not None: target.rol = role
+    if roles is not None: target.rol = ','.join(dict.fromkeys(roles))
     if state is not None: target.estado = state
     for key, value in changes.items(): setattr(target, key, str(value) if key == "correo" else value)
     db.add(Auditoria(id_usuario=user.id_usuario, accion="ACTUALIZAR", entidad="USUARIO", entidad_id=target.id_usuario, detalle="Usuario actualizado", fecha_hora=datetime.now(timezone.utc)))

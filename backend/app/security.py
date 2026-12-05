@@ -38,7 +38,8 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
 
 def require_roles(*roles: str):
     def dependency(user: Usuario = Depends(current_user)) -> Usuario:
-        if user.rol not in roles:
+        assigned = {item.strip() for item in user.rol.split(',')}
+        if not assigned.intersection(roles):
             raise HTTPException(status_code=403, detail="Permisos insuficientes")
         return user
     return dependency

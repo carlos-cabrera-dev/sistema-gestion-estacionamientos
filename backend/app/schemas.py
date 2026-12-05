@@ -26,7 +26,7 @@ class TariffResponse(TariffCreate):
     model_config = ConfigDict(from_attributes=True)
     id_tarifa: int
 class UserUpdate(BaseModel):
-    nombres: str | None = Field(default=None, min_length=2, max_length=120); correo: EmailStr | None = None; rol: str | None = None; estado: str | None = None; password: str | None = Field(default=None, min_length=8, max_length=128)
+    nombres: str | None = Field(default=None, min_length=2, max_length=120); correo: EmailStr | None = None; rol: str | None = None; roles: list[str] | None = None; estado: str | None = None; password: str | None = Field(default=None, min_length=8, max_length=128)
 class EntryRequest(BaseModel):
     placa: str = Field(min_length=3, max_length=10, pattern="^[A-Z0-9-]+$"); tipo_vehiculo: str = Field(pattern="^AUTOMOVIL$"); tamano: str = Field(pattern="^(MEDIANO|GRANDE)$"); id_espacio: int; id_tarifa: int
 class EntryResponse(BaseModel):

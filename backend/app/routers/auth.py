@@ -11,9 +11,10 @@ router = APIRouter(prefix="/auth", tags=["autenticación"])
 
 @router.post("/register", response_model=UserResponse, status_code=201)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    if payload.rol not in {"ADMINISTRADOR", "OPERADOR", "CAJERO", "SUPERVISOR", "GERENCIA"}:
+    roles = [item.strip() for item in payload.rol.split(',')]
+    if not roles or not set(roles).issubset({"ADMINISTRADOR", "OPERADOR", "CAJERO", "SUPERVISOR", "GERENCIA"}):
         raise HTTPException(400, "Rol inválido")
-    user = Usuario(nombres=payload.nombres, correo=str(payload.correo).lower(), username=payload.username.lower(), password_hash=hash_password(payload.password), rol=payload.rol, estado="ACTIVO")
+    user = Usuario(nombres=payload.nombres, correo=str(payload.correo).lower(), username=payload.username.lower(), password_hash=hash_password(payload.password), rol=','.join(dict.fromkeys(roles)), estado="ACTIVO")
     db.add(user)
     try: db.commit()
     except IntegrityError as error:
