@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_CEILING
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -12,8 +12,12 @@ from ..security import current_user, require_roles
 router = APIRouter(prefix="/exits", tags=["salidas y cobros"])
 
 def _find_stay(payload: ExitRequest, db: Session, lock: bool = False) -> Estadia:
-    if not payload.ticket and payload.id_estadia is None: raise HTTPException(422, "Indique ticket o id_estadia")
-    query = select(Estadia).where(Estadia.codigo_ticket == payload.ticket if payload.ticket else Estadia.id_estadia == payload.id_estadia)
+    if sum(value is not None and value != '' for value in (payload.ticket, payload.id_estadia, payload.placa)) != 1:
+        raise HTTPException(422, "Indique solamente ticket, placa o id_estadia")
+    if payload.placa:
+        query = select(Estadia).join(Vehiculo).where(func.replace(Vehiculo.placa, "-", "") == payload.placa, Estadia.estado == "ABIERTA")
+    else:
+        query = select(Estadia).where(Estadia.codigo_ticket == payload.ticket if payload.ticket else Estadia.id_estadia == payload.id_estadia)
     if lock: query = query.with_for_update()
     stay = db.scalar(query)
     if not stay: raise HTTPException(404, "Estadía no encontrada")
@@ -21,9 +25,12 @@ def _find_stay(payload: ExitRequest, db: Session, lock: bool = False) -> Estadia
     return stay
 
 def _quote(stay: Estadia, tariff: Tarifa, when: datetime) -> ExitQuote:
-    minutes = max(0, int((when - stay.fecha_hora_ingreso).total_seconds() // 60))
+    seconds = max(Decimal(0), Decimal(str((when - stay.fecha_hora_ingreso).total_seconds())))
+    minutes = int(seconds // 60)
     charged = max(0, minutes - tariff.tolerancia_minutos)
-    blocks = (Decimal(charged) / Decimal(tariff.fraccion_minutos)).to_integral_value(rounding=ROUND_CEILING) if charged else Decimal(0)
+    # La tolerancia evita fracciones adicionales, pero no elimina el cargo mínimo.
+    charged_seconds = max(Decimal(0), seconds - Decimal(tariff.tolerancia_minutos * 60))
+    blocks = max(Decimal(1), (charged_seconds / Decimal(tariff.fraccion_minutos * 60)).to_integral_value(rounding=ROUND_CEILING))
     amount = (blocks * tariff.valor_base).quantize(Decimal("0.01"))
     return ExitQuote(id_estadia=stay.id_estadia, codigo_ticket=stay.codigo_ticket, fecha_hora_ingreso=stay.fecha_hora_ingreso, fecha_hora_salida=when, minutos_permanencia=minutes, minutos_cobrados=charged, monto=amount, tolerancia_aplicada=minutes <= tariff.tolerancia_minutos)
 
@@ -38,6 +45,8 @@ def close_exit(payload: PaymentRequest, db: Session = Depends(get_db), user = De
     stay = _find_stay(payload, db, lock=True); tariff = db.get(Tarifa, stay.id_tarifa)
     if not tariff: raise HTTPException(422, "La estadía no tiene tarifa válida")
     when = datetime.now(timezone.utc); quote = _quote(stay, tariff, when)
+    if payload.monto_esperado is not None and payload.monto_esperado != quote.monto:
+        raise HTTPException(409, "El importe cambió con el tiempo transcurrido. Calcule nuevamente antes de cobrar")
     received = payload.monto_recibido if payload.monto_recibido is not None else quote.monto
     if quote.monto > 0 and payload.medio_pago == "EFECTIVO" and received < quote.monto: raise HTTPException(422, "El monto recibido es insuficiente")
     existing = db.scalar(select(Cobro).where(Cobro.id_estadia == stay.id_estadia).with_for_update())
