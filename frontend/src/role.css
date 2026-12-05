@@ -1,0 +1,1 @@
+body[data-role]:not([data-role="ADMINISTRADOR"]) main > header > div:last-child button:first-child { display: none; }
