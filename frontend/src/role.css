@@ -1,1 +1,9 @@
 body[data-role]:not([data-role="ADMINISTRADOR"]) main > header > div:last-child button:first-child { display: none; }
+body[data-role="CAJERO"] .grid > article:nth-child(1),
+body[data-role="CAJERO"] .grid > article:nth-child(2),
+body[data-role="CAJERO"] .grid > article:nth-child(4) { display: none; }
+body[data-role="OPERADOR"] .grid > article:nth-child(4) { display: none; }
+body[data-role="SUPERVISOR"] .grid > article:nth-child(2),
+body[data-role="SUPERVISOR"] .grid > article:nth-child(3),
+body[data-role="GERENCIA"] .grid > article:nth-child(2),
+body[data-role="GERENCIA"] .grid > article:nth-child(3) { display: none; }
